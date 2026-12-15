@@ -1,0 +1,24 @@
+name: Recolector FRED
+on:
+  schedule:
+    - cron: "20 12,23 * * *"   # dos veces al día (UTC)
+  workflow_dispatch:           # botón "Run workflow" para probar a mano
+permissions:
+  contents: write
+jobs:
+  fred:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bajar FRED
+        run: python fred_collector.py
+      - name: Guardar si cambió
+        if: always()
+        run: |
+          git config user.name "fred-bot"
+          git config user.email "fred-bot@users.noreply.github.com"
+          git add fred_liquidez.json || true
+          git diff --cached --quiet || (git commit -m "FRED: datos actualizados" && git push)
